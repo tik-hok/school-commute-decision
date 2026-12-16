@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>學區與通勤 決策小幫手</title>
+<style>
+  :root{
+    --bg:#f6f3ee; --card:#fff; --ink:#2b2a28; --muted:#6f6a62; --line:#e4ded4;
+    --accent:#2f6f62; --accent-soft:#e3efeb; --warn:#b5562c; --gold:#c08a1e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;line-height:1.6}
+  header{background:var(--accent);color:#fff;padding:28px 20px 22px}
+  header .wrap{max-width:1100px;margin:0 auto}
+  header h1{margin:0 0 6px;font-size:1.7rem;letter-spacing:.04em}
+  header p{margin:0;opacity:.9}
+  nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+  nav .wrap{max-width:1100px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:6px 12px}
+  nav a{white-space:nowrap;padding:6px 12px;border-radius:999px;color:var(--accent);text-decoration:none;font-size:.92rem}
+  nav a:hover{background:var(--accent-soft)}
+  main{max-width:1100px;margin:0 auto;padding:20px 14px 60px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+  h2{margin:0 0 4px;font-size:1.25rem}
+  h2 .n{display:inline-block;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;
+    text-align:center;line-height:28px;font-size:.9rem;margin-right:8px}
+  .hint{color:var(--muted);font-size:.92rem;margin:0 0 14px}
+  button{font:inherit;cursor:pointer;border:1px solid var(--accent);background:#fff;color:var(--accent);
+    border-radius:8px;padding:6px 12px}
+  button.primary{background:var(--accent);color:#fff}
+  button.ghost{border-color:transparent;color:var(--muted);padding:2px 6px}
+  button.ghost:hover{color:var(--warn)}
+  input[type=text],input[type=number],select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;
+    padding:6px 8px;background:#fffdf9;color:var(--ink)}
+  textarea{width:100%;min-height:90px;resize:vertical}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row input[type=text]{flex:1;min-width:180px}
+  .tablewrap{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;min-width:640px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;vertical-align:middle}
+  th{font-size:.88rem;color:var(--muted);font-weight:600}
+  td.crit{text-align:left;font-weight:600;min-width:150px}
+  td.w{min-width:110px}
+  .wdots{display:inline-flex;gap:2px}
+  .wdots span{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--gold);cursor:pointer}
+  .wdots span.on{background:var(--gold)}
+  .cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:86px}
+  .cell input[type=range]{width:84px;accent-color:var(--accent)}
+  .cell b{font-size:1rem}
+  tfoot td{font-weight:700;background:var(--accent-soft)}
+  .bars{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .bar{display:grid;grid-template-columns:28px minmax(120px,240px) 1fr 64px;gap:10px;align-items:center}
+  .bar .rk{font-weight:700;color:var(--muted);text-align:center}
+  .bar .track{background:#eee8de;border-radius:8px;height:22px;overflow:hidden}
+  .bar .fill{height:100%;background:var(--accent);border-radius:8px;transition:width .35s}
+  .bar.top .fill{background:var(--gold)}
+  .bar .pct{font-weight:700;text-align:right}
+  .insight{margin-top:16px;padding:12px 14px;border-left:4px solid var(--gold);background:#fbf6ea;border-radius:6px}
+  .insight p{margin:4px 0}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:.92rem;color:var(--muted)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+  .stat{background:var(--accent-soft);border-radius:12px;padding:12px}
+  .stat .v{font-size:1.5rem;font-weight:700;color:var(--accent)}
+  .stat .l{font-size:.85rem;color:var(--muted)}
+  .stat.warn{background:#fbebe3}
+  .stat.warn .v{color:var(--warn)}
+  .checks label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed var(--line);cursor:pointer}
+  .checks input{margin-top:5px;accent-color:var(--accent);width:18px;height:18px}
+  .checks label.done span{color:var(--muted);text-decoration:line-through}
+  .progress{font-size:.9rem;color:var(--muted);margin-bottom:6px}
+  .q{font-weight:600;margin:10px 0 4px}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  .saved{font-size:.85rem;color:var(--muted);margin-left:auto;align-self:center}
+  .tip{font-size:.88rem;color:var(--muted);background:#faf8f4;border-radius:8px;padding:8px 10px;margin-top:10px}
+  @media (max-width:600px){
+    .bar{grid-template-columns:22px 1fr 56px}
+    .bar .track{grid-column:1 / -1;order:4}
+  }
+  @media print{
+    nav,.tools,button,.noprint{display:none!important}
+    body{background:#fff}
+    section{break-inside:avoid;border-color:#ccc}
+    header{background:#fff;color:#000;border-bottom:2px solid #000}
+  }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>學區與通勤 決策小幫手</h1>
+  <p>為了孩子的學校搬家，還是不搬？把選項、價值、成本攤開來，一起想清楚。所有資料只存在這台電腦的瀏覽器裡。</p>
+</div></header>
+
+<nav><div class="wrap">
+  <a href="#s1">1 選項</a><a href="#s2">2 價值排序</a><a href="#s3">3 評分</a><a href="#s4">4 結果</a>
+  <a href="#s5">5 通勤成本</a><a href="#s6">6 實地測試</a><a href="#s7">7 三種檢驗</a><a href="#s8">8 檢查點</a><a href="#s9">存檔</a>
+</div></nav>
+
+<main>
+
+<section id="s1">
+  <h2><span class="n">1</span>列出所有可能的方案</h2>
+  <p class="hint">不要只比「搬」和「不搬」。遠距、分階段、住中間點，常常是被忽略的好答案。</p>
+  <div class="list" id="optList"></div>
+  <div class="row" style="margin-top:10px">
+    <input type="text" id="newOpt" placeholder="新增方案，例如：先租屋試住一年">
+    <button class="primary" id="addOpt">＋ 新增方案</button>
+  </div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>全家的價值排序（權重）</h2>
+  <p class="hint">點圓點設定重要程度（1 = 有點在乎，5 = 非常重要）。這一步最好全家一起討論，排序不同，答案就不同。</p>
+  <div class="list" id="critList"></div>
+  <div class="row" style="margin-top:10px">
+    <input type="text" id="newCrit" placeholder="新增考量面向，例如：長輩照顧">
+    <button class="primary" id="addCrit">＋ 新增面向</button>
+  </div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>逐項評分</h2>
+  <p class="hint">每個方案在每個面向上打 1–10 分（10 = 最好）。「財務負擔」也是分數越高代表越輕鬆。</p>
+  <div class="tablewrap"><table id="matrix"></table></div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>加權結果</h2>
+  <p class="hint">分數不是標準答案。看到結果時如果覺得「不對勁」，那份不舒服正在告訴你真正在乎什麼，回頭調整權重再看一次。</p>
+  <div class="bars" id="bars"></div>
+  <div class="insight" id="insight"></div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>通勤的真實成本</h2>
+  <p class="hint">通勤是很少人能「習慣」的事。把時間算出來，看得更清楚。</p>
+  <div class="grid2">
+    <label class="f">單程通勤（分鐘）<input type="number" id="cMin" min="0" max="300"></label>
+    <label class="f">每週通勤天數<input type="number" id="cDays" min="0" max="7"></label>
+    <label class="f">每年工作週數<input type="number" id="cWeeks" min="0" max="52"></label>
+    <label class="f">預計要維持幾年<input type="number" id="cYears" min="0" max="30"></label>
+    <label class="f">通勤人數（家中幾位大人要通勤）<input type="number" id="cPeople" min="1" max="4"></label>
+    <label class="f">交通方式
+      <select id="cMode">
+        <option value="0.6">火車、捷運（大多可休息、閱讀）</option>
+        <option value="0.3">公車、客運（部分可利用）</option>
+        <option value="0.1">機車</option>
+        <option value="0">自己開車（幾乎不能利用）</option>
+      </select>
+    </label>
+  </div>
+  <div class="stats" id="cStats"></div>
+  <div class="tip" id="cTip"></div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>實地測試清單</h2>
+  <p class="hint">用腳和眼睛去確認，不要只用想的。</p>
+  <div class="progress" id="chkProg"></div>
+  <div class="checks" id="checks"></div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>三種角度檢驗</h2>
+  <p class="hint">寫下來，比在腦中想更誠實。</p>
+  <div class="q">🕰 10 / 10 / 10：選了目前最高分的方案，10 天後、10 個月後、10 年後的感受各是什麼？</div>
+  <textarea data-note="ten"></textarea>
+  <div class="q">🔁 後悔最小化：孩子長大後回頭看，我們比較可能後悔哪一個選擇？為什麼？</div>
+  <textarea data-note="regret"></textarea>
+  <div class="q">🩺 事前驗屍：假設三年後這個決定失敗了，最可能的原因是什麼？現在能怎麼預防？</div>
+  <textarea data-note="premortem"></textarea>
+  <div class="q">👧 孩子怎麼說？（年紀夠大就讓孩子參與討論）</div>
+  <textarea data-note="child"></textarea>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>檢查點與退場條件</h2>
+  <p class="hint">把決定變成「可以調整的實驗」，而不是一次定終身。</p>
+  <div class="grid2">
+    <label class="f">我們的決定<input type="text" data-note="decision" placeholder="例如：先在 B 地租屋一年"></label>
+    <label class="f">第一次檢查日期<input type="date" data-note="checkDate"></label>
+  </div>
+  <div class="q">出現哪些狀況，就要重新評估？</div>
+  <textarea data-note="exit" placeholder="例如：&#10;・通勤造成睡眠不足超過一個月&#10;・親子衝突明顯變多&#10;・孩子適應不良超過一學期"></textarea>
+</section>
+
+<section id="s9">
+  <h2>存檔與列印</h2>
+  <p class="hint">資料會自動存在這台電腦的瀏覽器中。想換電腦或給家人看，可以匯出成檔案。</p>
+  <div class="tools">
+    <button class="primary" id="btnExport">⬇ 匯出檔案</button>
+    <button id="btnImport">⬆ 匯入檔案</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+    <button id="btnPrint">🖨 列印 / 存成 PDF</button>
+    <button id="btnReset" style="border-color:var(--warn);color:var(--warn)">↺ 全部重設</button>
+    <span class="saved" id="saved"></span>
+  </div>
+</section>
+
+</main>
+
+<script>
+const KEY = 'schoolCommuteDecision.v1';
+let uid = 100;
+const newId = p => p + (uid++) + Date.now().toString(36).slice(-3);
+
+const DEFAULT = () => ({
+  options: [
+    {id:'o1', name:'住 A，孩子念 A（用家庭資源補強）'},
+    {id:'o2', name:'住 B，大人通勤到 A'},
+    {id:'o3', name:'住 A，孩子去 B 念書'},
+    {id:'o4', name:'住 A、B 中間點'},
+    {id:'o5', name:'爭取遠距／換到 B 附近工作'},
+    {id:'o6', name:'分階段：國小在 A，國中再搬 B'}
+  ],
+  criteria: [
+    {id:'c1', name:'孩子的學習環境', w:4},
+    {id:'c2', name:'親子相處時間', w:5},
+    {id:'c3', name:'大人身心健康', w:4},
+    {id:'c4', name:'財務負擔（越輕鬆分數越高）', w:3},
+    {id:'c5', name:'事業發展', w:3},
+    {id:'c6', name:'生活彈性（接送、臨時狀況）', w:3},
+    {id:'c7', name:'孩子的意願與適應', w:3},
+    {id:'c8', name:'可以回頭的程度', w:2}
+  ],
+  scores: {},
+  commute: {min:70, days:5, weeks:48, years:6, people:1, mode:'0.3'},
+  checks: {},
+  notes: {}
+});
+
+const CHECKS = [
+  '在尖峰時段實際走一次通勤路線',
+  '連續一整週，用真實的上下班時間走通勤路線',
+  '參觀 B 地學校，觀察上下課時的氣氛',
+  '和 B 地學校的家長聊聊（優點和缺點都問）',
+  '實際了解 A 地學校的狀況，不只聽傳言',
+  '問清楚學區入學資格（設籍時間、名額）',
+  '比較兩地房價或房租、交通費',
+  '詢問公司遠距或彈性上下班的可能',
+  '確認孩子生病、臨時有事時誰能處理',
+  '和孩子聊過他的想法與擔心',
+  '全家一起討論過價值排序'
+];
+
+let S;
+function load(){
+  try{ S = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); }catch(e){ S = DEFAULT(); }
+  const d = DEFAULT();
+  for(const k in d) if(S[k] === undefined) S[k] = d[k];
+}
+let saveTimer;
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){}
+  const el = document.getElementById('saved');
+  el.textContent = '已自動儲存 ' + new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+}
+const sc = (o,c) => S.scores[o+'_'+c] ?? 5;
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+/* ---------- 1 options ---------- */
+function renderOptions(){
+  const box = document.getElementById('optList');
+  box.innerHTML = S.options.map((o,i)=>`
+    <div class="row">
+      <span style="width:26px;color:var(--muted);font-weight:700">${String.fromCharCode(65+i)}</span>
+      <input type="text" value="${esc(o.name)}" data-opt="${o.id}">
+      <button class="ghost" data-delopt="${o.id}" title="刪除">✕</button>
+    </div>`).join('');
+  box.querySelectorAll('[data-opt]').forEach(inp=>inp.addEventListener('input',e=>{
+    S.options.find(o=>o.id===e.target.dataset.opt).name = e.target.value;
+    renderMatrix(false); renderResults(); save();
+  }));
+  box.querySelectorAll('[data-delopt]').forEach(b=>b.addEventListener('click',e=>{
+    if(S.options.length<=2){ alert('至少保留兩個方案才能比較。'); return; }
+    const o = S.options.find(x=>x.id===e.currentTarget.dataset.delopt);
+    if(!confirm('刪除方案「'+o.name+'」？')) return;
+    S.options = S.options.filter(x=>x!==o); renderAll(); save();
+  }));
+}
+document.getElementById('addOpt').onclick = ()=>{
+  const inp = document.getElementById('newOpt'); const v = inp.value.trim(); if(!v) return;
+  S.options.push({id:newId('o'), name:v}); inp.value=''; renderAll(); save();
+};
+document.getElementById('newOpt').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('addOpt').click(); });
+
+/* ---------- 2 criteria ---------- */
+function dots(c){
+  return `<span class="wdots" data-w="${c.id}">${[1,2,3,4,5].map(n=>`<span data-n="${n}" class="${n<=c.w?'on':''}" title="${n}"></span>`).join('')}</span>`;
+}
+function bindDots(root){
+  root.querySelectorAll('.wdots span').forEach(sp=>sp.addEventListener('click',e=>{
+    const id = e.target.parentNode.dataset.w;
+    S.criteria.find(c=>c.id===id).w = +e.target.dataset.n;
+    renderCriteria(); renderMatrix(); renderResults(); save();
+  }));
+}
+function renderCriteria(){
+  const box = document.getElementById('critList');
+  box.innerHTML = S.criteria.map(c=>`
+    <div class="row">
+      <input type="text" value="${esc(c.name)}" data-crit="${c.id}">
+      ${dots(c)}
+      <button class="ghost" data-delcrit="${c.id}" title="刪除">✕</button>
+    </div>`).join('');
+  bindDots(box);
+  box.querySelectorAll('[data-crit]').forEach(inp=>inp.addEventListener('input',e=>{
+    S.criteria.find(c=>c.id===e.target.dataset.crit).name = e.target.value;
+    renderMatrix(false); renderResults(); save();
+  }));
+  box.querySelectorAll('[data-delcrit]').forEach(b=>b.addEventListener('click',e=>{
+    if(S.criteria.length<=1) return;
+    const c = S.criteria.find(x=>x.id===e.currentTarget.dataset.delcrit);
+    if(!confirm('刪除面向「'+c.name+'」？')) return;
+    S.criteria = S.criteria.filter(x=>x!==c); renderAll(); save();
+  }));
+}
+document.getElementById('addCrit').onclick = ()=>{
+  const inp = document.getElementById('newCrit'); const v = inp.value.trim(); if(!v) return;
+  S.criteria.push({id:newId('c'), name:v, w:3}); inp.value=''; renderAll(); save();
+};
+document.getElementById('newCrit').addEventListener('keydown',e=>{ if(e.key==='Enter') document.getElementById('addCrit').click(); });
+
+/* ---------- 3 matrix ---------- */
+function totals(){
+  const W = S.criteria.reduce((a,c)=>a+c.w,0) || 1;
+  return S.options.map(o=>{
+    const raw = S.criteria.reduce((a,c)=>a+c.w*sc(o.id,c.id),0);
+    return {o, pct: raw/(W*10)*100};
+  });
+}
+function renderMatrix(full=true){
+  const t = document.getElementById('matrix');
+  if(!full){ // only update header / names
+    t.querySelectorAll('[data-oh]').forEach(th=>{
+      const i = +th.dataset.oh; th.innerHTML = `${String.fromCharCode(65+i)}<br><span style="font-weight:400">${esc(S.options[i].name)}</span>`;
+    });
+    t.querySelectorAll('[data-ch]').forEach(td=>{ td.textContent = S.criteria[+td.dataset.ch].name; });
+    return;
+  }
+  const head = `<thead><tr><th style="text-align:left">考量面向</th><th>權重</th>${
+    S.options.map((o,i)=>`<th data-oh="${i}">${String.fromCharCode(65+i)}<br><span style="font-weight:400">${esc(o.name)}</span></th>`).join('')}</tr></thead>`;
+  const body = '<tbody>' + S.criteria.map((c,ci)=>`<tr>
+    <td class="crit" data-ch="${ci}">${esc(c.name)}</td><td class="w">${dots(c)}</td>
+    ${S.options.map(o=>`<td><div class="cell"><b data-v="${o.id}_${c.id}">${sc(o.id,c.id)}</b>
+      <input type="range" min="1" max="10" value="${sc(o.id,c.id)}" data-s="${o.id}_${c.id}"></div></td>`).join('')}
+  </tr>`).join('') + '</tbody>';
+  const foot = `<tfoot><tr><td class="crit">加權總分</td><td></td>${
+    totals().map(t=>`<td data-tot="${t.o.id}">${t.pct.toFixed(0)}</td>`).join('')}</tr></tfoot>`;
+  t.innerHTML = head + body + foot;
+  bindDots(t);
+  t.querySelectorAll('[data-s]').forEach(r=>r.addEventListener('input',e=>{
+    const k = e.target.dataset.s; S.scores[k] = +e.target.value;
+    t.querySelector(`[data-v="${k}"]`).textContent = e.target.value;
+    totals().forEach(x=>{ t.querySelector(`[data-tot="${x.o.id}"]`).textContent = x.pct.toFixed(0); });
+    renderResults(); save();
+  }));
+}
+
+/* ---------- 4 results ---------- */
+function renderResults(){
+  const list = totals().map((x,i)=>({...x, i})).sort((a,b)=>b.pct-a.pct);
+  document.getElementById('bars').innerHTML = list.map((x,r)=>`
+    <div class="bar ${r===0?'top':''}">
+      <span class="rk">${r===0?'🏆':r+1}</span>
+      <span>${String.fromCharCode(65+x.i)}. ${esc(x.o.name)}</span>
+      <div class="track"><div class="fill" style="width:${x.pct}%"></div></div>
+      <span class="pct">${x.pct.toFixed(0)} 分</span>
+    </div>`).join('');
+
+  const ins = document.getElementById('insight');
+  const untouched = Object.keys(S.scores).length === 0;
+  if(untouched){ ins.innerHTML = '<p>目前所有分數都是預設的 5 分，請先到第 3 步評分。</p>'; return; }
+  const [a,b] = list;
+  const gap = a.pct - b.pct;
+  const contrib = S.criteria.map(c=>({c, d:(sc(a.o.id,c.id)-sc(b.o.id,c.id))*c.w}));
+  const plus = contrib.filter(x=>x.d>0).sort((x,y)=>y.d-x.d).slice(0,2);
+  const minus = contrib.filter(x=>x.d<0).sort((x,y)=>x.d-y.d).slice(0,2);
+  const weak = S.criteria.map(c=>({c,s:sc(a.o.id,c.id)})).filter(x=>x.s<=3);
+  let h = `<p><b>目前領先：${esc(a.o.name)}</b>，比第二名「${esc(b.o.name)}」多 ${gap.toFixed(1)} 分。</p>`;
+  h += gap < 3
+    ? `<p>⚖️ 差距很小，兩者幾乎平手。這時候分數已經幫不上忙，第 6、7 步的實地測試和三種檢驗會更關鍵。</p>`
+    : gap < 10 ? `<p>差距中等。試著把你最沒把握的一項權重調高或調低一格，看看名次會不會翻轉。</p>`
+               : `<p>差距明顯。如果你對這個結果感到不安，請想想是哪一項分數或權重沒有反映真實感受。</p>`;
+  if(plus.length) h += `<p>✅ 主要贏在：${plus.map(x=>esc(x.c.name)).join('、')}</p>`;
+  if(minus.length) h += `<p>⚠️ 輸給第二名的地方：${minus.map(x=>esc(x.c.name)).join('、')}</p>`;
+  if(weak.length) h += `<p>🚩 第一名在這些面向只有 3 分以下：${weak.map(x=>esc(x.c.name)).join('、')}。總分高不代表沒有致命傷，請想想能否補救。</p>`;
+  ins.innerHTML = h;
+}
+
+/* ---------- 5 commute ---------- */
+const cMap = {cMin:'min', cDays:'days', cWeeks:'weeks', cYears:'years', cPeople:'people', cMode:'mode'};
+function renderCommute(){
+  for(const id in cMap) document.getElementById(id).value = S.commute[cMap[id]];
+  calcCommute();
+}
+function calcCommute(){
+  const c = S.commute;
+  const daily = (+c.min||0)*2/60;
+  const yearly = daily*(+c.days||0)*(+c.weeks||0);
+  const people = Math.max(1, +c.people||1);
+  const total = yearly*(+c.years||0)*people;
+  const usable = +c.mode;
+  const lost = total*(1-usable);
+  const fmt = n => n.toLocaleString('zh-TW',{maximumFractionDigits:0});
+  const evenings = yearly/2.5; // ≈ 晚餐後到睡前的親子時光
+  document.getElementById('cStats').innerHTML = `
+    <div class="stat"><div class="v">${daily.toFixed(1)} 小時</div><div class="l">每人每天來回</div></div>
+    <div class="stat"><div class="v">${fmt(yearly)} 小時</div><div class="l">每人每年，約 ${fmt(yearly/8)} 個工作天</div></div>
+    <div class="stat"><div class="v">${fmt(total)} 小時</div><div class="l">${c.years} 年合計（${people} 人）</div></div>
+    <div class="stat warn"><div class="v">${fmt(lost)} 小時</div><div class="l">扣掉可利用時間後，純粹消耗掉的</div></div>`;
+  let tip = `💡 每人每年的通勤時間，大約等於 ${fmt(evenings)} 個「晚餐後到睡前」的陪伴時光（以一晚 2.5 小時計）。`;
+  if(usable===0) tip += ' 自己開車時，這段時間幾乎無法利用，還要加上疲勞駕駛的風險。';
+  else if(usable>=0.6) tip += ' 搭軌道運輸可以閱讀、休息或處理事情，代價會小很多。';
+  if(daily>=2) tip += ' 研究顯示長通勤很難「習慣」，會持續拉低生活滿意度，請把這點放進「大人身心健康」的評分。';
+  document.getElementById('cTip').textContent = tip;
+}
+for(const id in cMap) document.getElementById(id).addEventListener('input',e=>{
+  S.commute[cMap[id]] = e.target.value; calcCommute(); save();
+});
+
+/* ---------- 6 checks ---------- */
+function renderChecks(){
+  const box = document.getElementById('checks');
+  box.innerHTML = CHECKS.map((t,i)=>`<label class="${S.checks[i]?'done':''}">
+    <input type="checkbox" data-ck="${i}" ${S.checks[i]?'checked':''}><span>${t}</span></label>`).join('');
+  const n = CHECKS.filter((_,i)=>S.checks[i]).length;
+  document.getElementById('chkProg').textContent = `已完成 ${n} / ${CHECKS.length}`;
+  box.querySelectorAll('[data-ck]').forEach(cb=>cb.addEventListener('change',e=>{
+    S.checks[e.target.dataset.ck] = e.target.checked; renderChecks(); save();
+  }));
+}
+
+/* ---------- 7/8 notes ---------- */
+function renderNotes(){
+  document.querySelectorAll('[data-note]').forEach(el=>{ el.value = S.notes[el.dataset.note] || ''; });
+}
+document.querySelectorAll('[data-note]').forEach(el=>el.addEventListener('input',e=>{
+  S.notes[e.target.dataset.note] = e.target.value; save();
+}));
+
+/* ---------- save / load ---------- */
+document.getElementById('btnExport').onclick = ()=>{
+  const blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '學區通勤決策_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+document.getElementById('btnImport').onclick = ()=>document.getElementById('fileIn').click();
+document.getElementById('fileIn').addEventListener('change',e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      if(!Array.isArray(d.options) || !Array.isArray(d.criteria)) throw 0;
+      S = Object.assign(DEFAULT(), d); renderAll(); save(); alert('匯入完成！');
+    }catch(err){ alert('這個檔案格式不對，無法匯入。'); }
+  };
+  r.readAsText(f); e.target.value='';
+});
+document.getElementById('btnPrint').onclick = ()=>window.print();
+document.getElementById('btnReset').onclick = ()=>{
+  if(!confirm('確定要清除所有內容，回到預設值嗎？（建議先匯出備份）')) return;
+  S = DEFAULT(); renderAll(); save();
+};
+
+function renderAll(){ renderOptions(); renderCriteria(); renderMatrix(); renderResults(); renderCommute(); renderChecks(); renderNotes(); }
+load(); renderAll();
+</script>
+</body>
+</html>
